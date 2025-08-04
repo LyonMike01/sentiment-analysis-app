@@ -1,0 +1,257 @@
+{
+    "info": {
+        "_postman_id": "f3b2a4e7-8c1d-4f6b-b7e2-9d4c7f8a1234",
+        "name": "Sentiment Analysis",
+        "description": "Postman collection for testing the Sentiment Analysis Flask application.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "item": [
+        {
+            "name": "Login",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/x-www-form-urlencoded"
+                    }
+                ],
+                "body": {
+                    "mode": "urlencoded",
+                    "urlencoded": [
+                        {
+                            "key": "username",
+                            "value": "{{username}}",
+                            "type": "text"
+                        },
+                        {
+                            "key": "password",
+                            "value": "{{password}}",
+                            "type": "text"
+                        }
+                    ]
+                },
+                "url": {
+                    "raw": "{{baseURL}}/login",
+                    "host": ["{{baseURL}}"],
+                    "path": ["login"]
+                }
+            },
+            "response": [],
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "exec": [
+                            "const cookie = pm.response.headers.get('Set-Cookie');",
+                            "if (cookie) {",
+                            "    const sessionCookie = cookie.split(';')[0];",
+                            "    pm.environment.set('authToken', sessionCookie);",
+                            "}"
+                        ],
+                        "type": "text/javascript"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Register",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/x-www-form-urlencoded"
+                    }
+                ],
+                "body": {
+                    "mode": "urlencoded",
+                    "urlencoded": [
+                        {
+                            "key": "username",
+                            "value": "testuser",
+                            "type": "text"
+                        },
+                        {
+                            "key": "password",
+                            "value": "testpassword",
+                            "type": "text"
+                        }
+                    ]
+                },
+                "url": {
+                    "raw": "{{baseURL}}/register",
+                    "host": ["{{baseURL}}"],
+                    "path": ["register"]
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "Logout",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Cookie",
+                        "value": "{{authToken}}"
+                    }
+                ],
+                "url": {
+                    "raw": "{{baseURL}}/logout",
+                    "host": ["{{baseURL}}"],
+                    "path": ["logout"]
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "Analyze Text",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/x-www-form-urlencoded"
+                    }
+                ],
+                "body": {
+                    "mode": "urlencoded",
+                    "urlencoded": [
+                        {
+                            "key": "text",
+                            "value": "This is a great product!",
+                            "type": "text"
+                        }
+                    ]
+                },
+                "url": {
+                    "raw": "{{baseURL}}/",
+                    "host": ["{{baseURL}}"],
+                    "path": [""]
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "Upload File",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Cookie",
+                        "value": "{{authToken}}"
+                    }
+                ],
+                "body": {
+                    "mode": "formdata",
+                    "formdata": [
+                        {
+                            "key": "file",
+                            "type": "file",
+                            "src": "test.csv",
+                            "description": "Upload a CSV file with a 'text' column"
+                        }
+                    ]
+                },
+                "url": {
+                    "raw": "{{baseURL}}/upload",
+                    "host": ["{{baseURL}}"],
+                    "path": ["upload"]
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "View Analytics",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Cookie",
+                        "value": "{{authToken}}"
+                    }
+                ],
+                "url": {
+                    "raw": "{{baseURL}}/analytics",
+                    "host": ["{{baseURL}}"],
+                    "path": ["analytics"]
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "Delete Analysis Record",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Cookie",
+                        "value": "{{authToken}}"
+                    }
+                ],
+                "url": {
+                    "raw": "{{baseURL}}/delete_analysis/1",
+                    "host": ["{{baseURL}}"],
+                    "path": ["delete_analysis", "1"]
+                },
+                "description": "Replace '1' with the ID of the record to delete (check /analytics response for IDs)"
+            },
+            "response": []
+        },
+        {
+            "name": "Delete All Analyses",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Cookie",
+                        "value": "{{authToken}}"
+                    }
+                ],
+                "url": {
+                    "raw": "{{baseURL}}/delete_all_analyses",
+                    "host": ["{{baseURL}}"],
+                    "path": ["delete_all_analyses"]
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "Export Analytics",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Cookie",
+                        "value": "{{authToken}}"
+                    }
+                ],
+                "url": {
+                    "raw": "{{baseURL}}/export_analytics",
+                    "host": ["{{baseURL}}"],
+                    "path": ["export_analytics"]
+                }
+            },
+            "response": []
+        }
+    ],
+    "variable": [
+        {
+            "key": "baseURL",
+            "value": "http://localhost:5000"
+        },
+        {
+            "key": "username",
+            "value": "admin"
+        },
+        {
+            "key": "password",
+            "value": "password"
+        },
+        {
+            "key": "authToken",
+            "value": ""
+        }
+    ]
+}

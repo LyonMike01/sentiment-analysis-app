@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentiment Analysis for B2B Support</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='custom.css') }}">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.5.0/socket.io.js"></script>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500">
+    <nav class="bg-gray-900 text-white p-4 shadow-lg">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold">Sentiment Analysis</h1>
+            <div class="space-x-4">
+                {% if current_user.is_authenticated %}
+                    <a href="{{ url_for('index') }}" class="hover:text-indigo-300 transition-colors">Home</a>
+                    <a href="{{ url_for('analytics') }}" class="hover:text-indigo-300 transition-colors">Analytics</a>
+                    <a href="{{ url_for('logout') }}" class="hover:text-indigo-300 transition-colors">Logout ({{ current_user.username }})</a>
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="hover:text-indigo-300 transition-colors">Login</a>
+                    <a href="{{ url_for('register') }}" class="hover:text-indigo-300 transition-colors">Register</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+    <div class="container mx-auto p-6">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="mt-4 p-4 rounded-lg shadow-md alert {% if category == 'error' %}bg-red-100 text-red-800{% elif category == 'success' %}bg-green-100 text-green-800{% else %}bg-blue-100 text-blue-800{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        {% if error %}
+            <div class="mt-4 p-4 rounded-lg shadow-md bg-red-100 text-red-800 alert">{{ error }}</div>
+        {% endif %}
+        <div class="mt-6 bg-white rounded-lg shadow-xl p-6">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">Analyze Text</h2>
+            <form method="POST" id="text-form">
+                <div id="text-input" contenteditable="true" class="w-full p-4 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 min-h-[120px]" placeholder="Enter customer support text here"></div>
+                <button type="submit" class="mt-4 bg-indigo-600 text-white px-6 py-2 rounded-lg shadow-md hover:bg-indigo-700 transition-colors">Analyze</button>
+            </form>
+            <div id="real-time-result" class="mt-4 p-4 rounded-lg shadow-md hidden">
+                <h3 class="text-lg font-semibold text-gray-800">Analysis Result</h3>
+                <p><strong>Text:</strong> <span id="rt-text"></span></p>
+                <p><strong>Hugging Face Sentiment:</strong> <span id="rt-sentiment"></span></p>
+                <p><strong>Hugging Face Score:</strong> <span id="rt-score"></span>%</p>
+                <p><strong>VADER Compound Score:</strong> <span id="rt-vader"></span></p>
+            </div>
+        </div>
+        {% if current_user.is_authenticated %}
+            <div class="mt-6 bg-white rounded-lg shadow-xl p-6">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">Batch Analysis</h2>
+                <form method="POST" enctype="multipart/form-data" action="{{ url_for('upload') }}" id="upload-form">
+                    <div class="mb-4">
+                        <label for="file-input" class="block text-gray-700 font-medium mb-2">Upload File (CSV recommended, max 10MB):</label>
+                        <input type="file" name="file" id="file-input" required class="w-full p-2 border border-gray-300 rounded-lg shadow-sm">
+                    </div>
+                    <button type="submit" id="upload-button" class="bg-indigo-600 text-white px-6 py-2 rounded-lg shadow-md hover:bg-indigo-700 transition-colors">Upload and Analyze</button>
+                </form>
+                <div id="loading-indicator" class="mt-4 text-indigo-600 font-medium italic hidden">Processing file, please wait...</div>
+            </div>
+        {% endif %}
+        {% if sentiment %}
+            <div class="mt-6 bg-white rounded-lg shadow-xl p-6">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">Result</h2>
+                <p><strong>Text:</strong> {{ text }}</p>
+                <p><strong>Hugging Face Sentiment:</strong> {{ sentiment }}</p>
+                <p><strong>Hugging Face Score:</strong> {{ "%.2f" % (score * 100) }}%</p>
+                <p><strong>VADER Compound Score:</strong> {{ "%.2f" % (vader_compound * 100) }}</p>
+            </div>
+        {% endif %}
+        {% if batch_results %}
+            <div class="mt-6 bg-white rounded-lg shadow-xl p-6">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">Batch Results</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse">
+                        <thead>
+                            <tr class="bg-gray-800 text-white">
+                                <th class="p-3 text-left">Text</th>
+                                <th class="p-3 text-left">Hugging Face Sentiment</th>
+                                <th class="p-3 text-left">Hugging Face Score</th>
+                                <th class="p-3 text-left">VADER Compound Score</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for result in batch_results %}
+                                <tr class="border-b">
+                                    <td class="p-3">{{ result.text }}</td>
+                                    <td class="p-3 {{ 'text-green-600' if result.sentiment == 'Positive' else 'text-red-600' if result.sentiment == 'Negative' else 'text-gray-600' }}">{{ result.sentiment }}</td>
+                                    <td class="p-3">{{ "%.2f" % (result.score * 100) }}%</td>
+                                    <td class="p-3">{{ "%.2f" % (result.vader_compound * 100) }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</body>
+</html>

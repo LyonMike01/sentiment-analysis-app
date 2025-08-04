@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics - Sentiment Analysis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='custom.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='analytics.js') }}"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500">
+    <nav class="bg-gray-900 text-white p-4 shadow-lg">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold">Sentiment Analysis</h1>
+            <div class="space-x-4">
+                <a href="{{ url_for('index') }}" class="hover:text-indigo-300 transition-colors">Home</a>
+                <a href="{{ url_for('analytics') }}" class="hover:text-indigo-300 transition-colors">Analytics</a>
+                <a href="{{ url_for('logout') }}" class="hover:text-indigo-300 transition-colors">Logout ({{ current_user.username }})</a>
+            </div>
+        </div>
+    </nav>
+    <div class="container mx-auto p-6">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="mt-4 p-4 rounded-lg shadow-md alert {% if category == 'error' %}bg-red-100 text-red-800{% elif category == 'success' %}bg-green-100 text-green-800{% else %}bg-blue-100 text-blue-800{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        {% if error %}
+            <div class="mt-4 p-4 rounded-lg shadow-md bg-red-100 text-red-800 alert">{{ error }}</div>
+        {% endif %}
+        <div class="mt-6 bg-white rounded-lg shadow-xl p-6">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">Analytics Dashboard</h2>
+            <div class="summary-section mb-6">
+                <h3 class="text-lg font-semibold text-gray-800">Summary</h3>
+                <p class="text-gray-700">Positive: {{ summary.Positive }}</p>
+                <p class="text-gray-700">Negative: {{ summary.Negative }}</p>
+                <p class="text-gray-700">Neutral: {{ summary.Neutral }}</p>
+                <p class="text-gray-700">Average Positive Score: {{ "%.2f" % (avg_scores.Positive * 100) }}%</p>
+                <p class="text-gray-700">Average Negative Score: {{ "%.2f" % (avg_scores.Negative * 100) }}%</p>
+                <p class="text-gray-700">Average Neutral Score: {{ "%.2f" % (avg_scores.Neutral * 100) }}%</p>
+            </div>
+            <div class="chart-section mb-6">
+                <h3 class="text-lg font-semibold text-gray-800">Sentiment Over Time</h3>
+                <canvas id="sentimentChart"></canvas>
+            </div>
+            <div class="filter-section mb-6">
+                <h3 class="text-lg font-semibold text-gray-800">Filter by Date</h3>
+                <form method="GET" id="filter-form" class="flex gap-4 items-center">
+                    <div>
+                        <label for="start-date" class="block text-gray-700 font-medium">Start Date:</label>
+                        <input type="date" id="start-date" name="start-date" value="{{ min_date or '' }}" class="p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label for="end-date" class="block text-gray-700 font-medium">End Date:</label>
+                        <input type="date" id="end-date" name="end-date" value="{{ max_date or '' }}" class="p-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <button type="submit" class="bg-indigo-600 text-white px-6 py-2 rounded-lg shadow-md hover:bg-indigo-700 transition-colors">Filter</button>
+                </form>
+            </div>
+            <div class="table-section">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">Raw Data</h3>
+                <form method="POST" action="{{ url_for('delete_all_analyses') }}" id="delete-all-form" class="mb-4">
+                    <button type="submit" class="bg-red-600 text-white px-6 py-2 rounded-lg shadow-md hover:bg-red-700 transition-colors" onclick="return confirm('Are you sure you want to delete all analysis records? This cannot be undone.')">Delete All Records</button>
+                </form>
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse">
+                        <thead>
+                            <tr class="bg-gray-800 text-white">
+                                <th class="p-3 text-left">Text</th>
+                                <th class="p-3 text-left">Sentiment</th>
+                                <th class="p-3 text-left">Score</th>
+                                <th class="p-3 text-left">VADER Compound</th>
+                                <th class="p-3 text-left">Timestamp</th>
+                                <th class="p-3 text-left">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for sentiment in sentiments %}
+                                <tr class="border-b">
+                                    <td class="p-3">{{ sentiment.text }}</td>
+                                    <td class="p-3 {{ 'text-green-600' if sentiment.sentiment == 'Positive' else 'text-red-600' if sentiment.sentiment == 'Negative' else 'text-gray-600' }}">{{ sentiment.sentiment }}</td>
+                                    <td class="p-3">{{ "%.2f" % (sentiment.score * 100) }}%</td>
+                                    <td class="p-3">{{ "%.2f" % (sentiment.vader_compound * 100) }}</td>
+                                    <td class="p-3">{{ sentiment.timestamp }}</td>
+                                    <td class="p-3">
+                                        <form method="POST" action="{{ url_for('delete_analysis', id=sentiment.id) }}" style="display:inline;">
+                                            <button type="submit" class="bg-red-600 text-white px-4 py-1 rounded-lg shadow-md hover:bg-red-700 transition-colors" onclick="return confirm('Are you sure you want to delete this analysis record?')">Delete</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="export-section mt-6">
+                <a href="{{ url_for('export_analytics') }}" class="bg-indigo-600 text-white px-6 py-2 rounded-lg shadow-md hover:bg-indigo-700 transition-colors">Export as CSV</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

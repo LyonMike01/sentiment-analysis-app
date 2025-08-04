@@ -1,0 +1,38 @@
+# Python specific
+__pycache__/
+*.py[cod]
+*.pyc
+*.pyd
+.Python
+env/
+venv/
+env.bak/
+venv.bak/
+
+# Database files
+*.db
+*.sqlite
+sentiment_data.db
+users.db
+
+# Logs
+*.log
+app.log
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# IDE and editor files
+*.sublime-workspace
+*.sublime-project
+*.vscode
+*.idea
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+
+# Uploads or generated files
+analyzed_results.csv
